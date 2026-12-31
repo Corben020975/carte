@@ -43,7 +43,7 @@ h1{font-size:30px;line-height:1.05;font-weight:650;letter-spacing:-.02em;text-wr
   <div class="actions">
     <button class="b fort" id="ajout">Ajouter à mes contacts</button>
     <div class="duo"><a class="b" id="tel">Appeler</a><a class="b" id="mail">E-mail</a><a class="b" id="linkedin" target="_blank" rel="noopener">LinkedIn</a><a class="b" id="facebook" target="_blank" rel="noopener">Facebook</a><a class="b" id="site">Site web</a></div>
-    <button class="b lien" id="mouvement" hidden>Activer l'effet en inclinant le téléphone</button>
+    <button class="b lien" id="mouvement" hidden>Touche la carte pour activer l'effet</button>
     <p class="note" id="demo" hidden>Aperçu : portrait, nom, activité et coordonnées à compléter</p>
   </div>
 </main>
@@ -209,13 +209,19 @@ async function demarrer() {
     viser(dx / 22, dy / 22);
   };
   const D = window.DeviceOrientationEvent;
-  if (D && D.requestPermission) { // iPhone : autorisation obligatoire après un appui
-    $("mouvement").hidden = doux;
-    $("mouvement").onclick = async () => {
-      try { if (await D.requestPermission() === "granted") addEventListener("deviceorientation", incliner); } catch {}
-      $("mouvement").hidden = true;
-    };
-  } else if (D && !doux) addEventListener("deviceorientation", incliner);
+  if (D && !doux) {
+    // Android : le mouvement arrive directement, sans rien demander
+    addEventListener("deviceorientation", incliner);
+    // iPhone : Apple impose un appui ; toucher la carte suffit, le bouton sert de repère
+    if (D.requestPermission && matchMedia("(pointer: coarse)").matches) setTimeout(() => {
+      if (base) return;
+      const activer = async () => {
+        carte.removeEventListener("click", activer); $("mouvement").hidden = true;
+        try { await D.requestPermission(); } catch {}
+      };
+      $("mouvement").hidden = false; $("mouvement").onclick = activer; carte.addEventListener("click", activer);
+    }, 1000);
+  }
 
   const image = ms => {
     requestAnimationFrame(image);
